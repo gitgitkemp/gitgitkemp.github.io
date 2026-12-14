@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Connecting… · Clip Poster</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./">Clip Poster</a>
+</header>
+<main>
+  <h1 id="title">Connecting your account…</h1>
+  <p id="msg" class="meta">You are being sent back to Clip Poster.</p>
+</main>
+<script>
+// TikTok stuurt de gebruiker hierheen met ?code=...&state=...
+// `state` bevat (base64url-JSON) het adres van het eigen dashboard, dat alleen
+// via Tailscale bereikbaar is. Alleen veilige bestemmingen worden toegestaan.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var title = document.getElementById("title"), msg = document.getElementById("msg");
+  function fail(t) { title.textContent = "Could not connect"; msg.textContent = t; }
+  if (q.get("error")) return fail("TikTok said: " + (q.get("error_description") || q.get("error")));
+  var state = q.get("state") || "";
+  var target;
+  try {
+    var json = atob(state.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"));
+    target = new URL(JSON.parse(json).r);
+  } catch (e) { return fail("Invalid request."); }
+  var host = target.hostname;
+  var allowed = (target.protocol === "https:" && /\.ts\.net$/.test(host)) ||
+                /^100\.\d+\.\d+\.\d+$/.test(host) || host === "localhost" || host === "127.0.0.1";
+  if (!allowed || target.pathname !== "/oauth/tiktok/callback") return fail("Unknown destination.");
+  target.search = location.search;
+  location.replace(target.toString());
+})();
+</script>
+</body>
+</html>
